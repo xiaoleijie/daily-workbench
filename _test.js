@@ -4181,7 +4181,7 @@ console.log('--- 回归 ---');
       && html.indexOf('.sib-del{top:-5px;right:-16px;width:12px;height:12px')>=0
       && html.indexOf('box-shadow:0 0 0 2px #fffdf0')>=0;
   });
-  T('R100-2 云听 iframe 原生100%铺满（R104 弃用 scale/虚拟视口，网页按框宽响应式）',()=>{
+  T('R100-2 云听 iframe 铺满机制存在（R106 改为窄视口+scale放大，1.0档仍原生铺满）',()=>{
     return html.indexOf("f.style.width='100%'; f.style.height='100%';")>=0
       && html.indexOf("f.style.transform='none'; f.style.left='0px'; f.style.top='0px';")>=0
       && html.indexOf('var VW=800')<0
@@ -4277,25 +4277,59 @@ console.log('--- 回归 ---');
     return html.indexOf("var o2=document.getElementById('mp-radio-out'); if(o2) o2.href=extUrl||url||'';")>=0
       && html.indexOf("if(fr){ fr.style.flex=''; fr.style.height=''; }")>=0;
   });
-  /* ===== R104：云听 iframe 原生100%铺满，弃用 scale 缩放（修「网页伸出框外/不跟随」） ===== */
-  T('R104-1 mpRadioFit 改为原生100%铺满，彻底去掉 scale/虚拟视口（治本：网页按框宽响应式）',()=>{
+  /* ===== R104/R106：云听放大档位（R104 原生铺满 → R106 窄视口+scale 放大档位） ===== */
+  T('R104-1 mpRadioFit 保留 1.0 档原生铺满分支（VW 虚拟视口方案彻底移除）',()=>{
     return html.indexOf("f.style.width='100%'; f.style.height='100%';")>=0
-      && html.indexOf("f.style.transform='none'")>=0
+      && html.indexOf("f.style.transform='none'; f.style.left='0px'; f.style.top='0px';")>=0
       && html.indexOf('var VW=')<0
-      && html.indexOf("f.style.transform='scale(")<0;
+      && html.indexOf('var sc=w/VW')<0;
   });
-  T('R104-2 CSS 保留 overflow:hidden 裁溢出 + iframe 原生宽高100%',()=>{
+  T('R104-2 CSS 保留 overflow:hidden 裁溢出 + iframe 铺满 + transform-origin（放大用）',()=>{
     return html.indexOf('.mpr-frame{overflow:hidden}')>=0
-      && html.indexOf('.mpr-frame iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#fff}')>=0;
+      && html.indexOf('.mpr-frame iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#fff;transform-origin:top left}')>=0;
   });
-  T('R104-3(功能) mpRadioFit 实调后 iframe 无 transform 缩放、宽高还原成100%',()=>{
+  T('R104-3(功能) 1.0 档时 mpRadioFit 让 iframe 还原原生铺满无缩放',()=>{
     if(!w.document.getElementById('mpr-wrap')){ var b=w.document.createElement('div'); b.id='mp-box'; b.innerHTML=w.mpRadioInlineHtml(); w.document.body.appendChild(b); }
     var f=w.document.getElementById('mpr-frame');
     if(!f) return false;
+    w.localStorage.setItem('lw_mpr_zoom','1');
     f.style.transform='scale(0.45)'; f.style.width='800px'; f.style.height='405px';
     w.mpRadioFit();
-    return (f.style.transform==='none' || f.style.transform==='')
+    var ok=(f.style.transform==='none' || f.style.transform==='')
       && f.style.width==='100%' && f.style.height==='100%';
+    w.localStorage.setItem('lw_mpr_zoom','1.3');
+    return ok;
+  });
+  /* ===== R106：字号放大档位（用户选B：保持内嵌、放大字看清节目表） ===== */
+  T('R106-1 放大档位存在：三档 1/1.3/1.6，默认 1.3，存 lw_mpr_zoom',()=>{
+    return html.indexOf('var MPR_ZOOM_STEPS=[1,1.3,1.6]')>=0
+      && html.indexOf("var n=1.3;")>=0
+      && html.indexOf("localStorage.getItem('lw_mpr_zoom')")>=0
+      && html.indexOf('function mpRadioZoomCycle()')>=0;
+  });
+  T('R106-2 放大算法：窄视口渲染(框宽÷z) + scale(z) 铺满，不用固定 VW',()=>{
+    return html.indexOf("f.style.width=Math.round(boxW/z)+'px';")>=0
+      && html.indexOf("f.style.height=Math.round(boxH/z)+'px';")>=0
+      && html.indexOf("f.style.transform='scale('+z+')';")>=0
+      && html.indexOf('f.style.transformOrigin=\'top left\'')>=0;
+  });
+  T('R106-3 顶部「字 x×」按钮存在且循环切换档位',()=>{
+    return html.indexOf('id="mpr-zoom-btn"')>=0
+      && html.indexOf('onclick="mpRadioZoomCycle()"')>=0
+      && html.indexOf('function mprZoomSync()')>=0
+      && html.indexOf('mprZoomSync();    /* R106')>=0;
+  });
+  T('R106-4(功能) 1.3档时 iframe 渲染宽=框宽÷1.3，transform=scale(1.3)',()=>{
+    if(!w.document.getElementById('mpr-wrap')) return false;
+    var f=w.document.getElementById('mpr-frame');
+    if(!f) return false;
+    w.localStorage.setItem('lw_mpr_zoom','1.3');
+    var host=w.document.querySelector('#mpr-wrap .mpr-frame');
+    var bw=Math.round(host.getBoundingClientRect().width)||365;
+    w.mpRadioFit();
+    var expect=Math.round(bw/1.3)+'px';
+    var ok=(f.style.width===expect) && /scale\(1\.3\)/.test(f.style.transform);
+    return ok;
   });
   console.log('\n结果: '+pass+' 通过 / '+fail+' 失败');
 

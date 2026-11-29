@@ -2867,7 +2867,7 @@ setTimeout(()=>{
     var s=w.mpRadioInlineHtml();
     return s.indexOf('id="mpr-wrap"')>=0 && s.indexOf('id="mpr-frame"')>=0
       && /radio\.cn/.test(s) && s.indexOf('id="mpr-out"')>=0
-      && s.indexOf('mpr-bar')<0 && s.indexOf('mpr-adblock')<0 && s.indexOf('mpr-grip')<0;
+      && s.indexOf('mpr-bar')<0 && s.indexOf('mpr-adblock')<0 && s.indexOf('mpr-grip')>=0;
   });
   T('R91-3 打开电台不重复建 DOM（舞台常驻 #mp-box），重复调用只刷新 src',()=>{
     if(!w.document.getElementById('mpr-wrap')){ var b=w.document.createElement('div'); b.id='mp-box'; b.innerHTML=w.mpRadioInlineHtml(); w.document.body.appendChild(b); }
@@ -4160,9 +4160,9 @@ console.log('--- 回归 ---');
       && html.indexOf('.sib-item{width:24px;height:24px')>=0
       && html.indexOf('.sticky-note .sticky-bar{display:flex;align-items:center;justify-content:space-between')>=0;
   });
-  T('R99-3 云听默认高度降到 240px 变量（R103 内手柄删除，改由外框 mt-grip 统一控制）',()=>{
+  T('R99-3 云听默认高度 240px 变量（R107 内框手柄恢复，与外框共用同一高度）',()=>{
     return html.indexOf('min-height:var(--mpr-h,240px)')>=0
-      && html.indexOf('function mprGripDown(e)')<0
+      && html.indexOf('function mprGripDown(e)')>=0
       && html.indexOf("localStorage.getItem('lw_mpr_h')")>=0
       && html.indexOf('box.style.setProperty(\'--mpr-h\'')>=0;
   });
@@ -4181,11 +4181,11 @@ console.log('--- 回归 ---');
       && html.indexOf('.sib-del{top:-5px;right:-16px;width:12px;height:12px')>=0
       && html.indexOf('box-shadow:0 0 0 2px #fffdf0')>=0;
   });
-  T('R100-2 云听 iframe 铺满机制存在（R106 改为窄视口+scale放大，1.0档仍原生铺满）',()=>{
+  T('R100-2 云听 iframe 原生铺满（R107 撤销 scale 放大，字清晰不模糊）',()=>{
     return html.indexOf("f.style.width='100%'; f.style.height='100%';")>=0
       && html.indexOf("f.style.transform='none'; f.style.left='0px'; f.style.top='0px';")>=0
-      && html.indexOf('var VW=800')<0
-      && html.indexOf('var sc=w/VW')<0;
+      && html.indexOf('var MPR_ZOOM_STEPS')<0
+      && html.indexOf("f.style.transform='scale('+z+')")<0;
   });
   T('R100-3 云听默认前置 + 老浏览器一次性迁移（标志位只搬一次）',()=>{
     return html.indexOf("all = ['云听'].concat(all.filter(function (k) { return k !== '云听'; }));")>=0
@@ -4264,72 +4264,67 @@ console.log('--- 回归 ---');
       && html.indexOf('function mpRadioAdSync(){')<0
       && html.indexOf('mpRadioAdToggle()')<0;
   });
-  T('R103-2 云听内手柄删除，顶部「新窗口/收起」按钮常驻 + CSS 按 show-radio 显隐',()=>{
-    return html.indexOf('function mprGripDown(e)')<0
+  T('R103-2 划线行/遮挡板仍删，内框手柄 R107 恢复 + 顶部按钮常驻',()=>{
+    return html.indexOf('function mprGripDown(e)')>=0
       && html.indexOf('class=\"btn sm mp-radio-out mp-radio-act\"')>=0
       && html.indexOf('class=\"btn sm mp-radio-act\"')>=0
       && html.indexOf('.mp.show-radio .mp-radio-act{display:inline-flex}')>=0;
   });
-  T('R103-3 外框 mt-grip 拖动时联动 mpRadioFit（外框拉高网页跟着变）',()=>{
-    return html.indexOf("if(typeof MP_RADIO_ON!=='undefined' && MP_RADIO_ON && typeof mpRadioFit==='function') mpRadioFit();")>=0;
+  T('R103-3 外框 mt-grip 拖动时按位移量联动舞台高（R107 真联动：内框手柄与网页同步）',()=>{
+    return html.indexOf("isRadio && typeof mprSetPair==='function') mprSetPair(h, startStageH+d)")>=0;
   });
   T('R103-4 展开/收起同步顶部按钮 href + 清除旧焊死高度',()=>{
     return html.indexOf("var o2=document.getElementById('mp-radio-out'); if(o2) o2.href=extUrl||url||'';")>=0
       && html.indexOf("if(fr){ fr.style.flex=''; fr.style.height=''; }")>=0;
   });
-  /* ===== R104/R106：云听放大档位（R104 原生铺满 → R106 窄视口+scale 放大档位） ===== */
-  T('R104-1 mpRadioFit 保留 1.0 档原生铺满分支（VW 虚拟视口方案彻底移除）',()=>{
+  /* ===== R107：撤销 scale、恢复内框手柄并与外框联动（字清晰 + 真联动） ===== */
+  T('R107-1 mpRadioFit 原生铺满且彻底无 scale / 虚拟视口',()=>{
     return html.indexOf("f.style.width='100%'; f.style.height='100%';")>=0
       && html.indexOf("f.style.transform='none'; f.style.left='0px'; f.style.top='0px';")>=0
       && html.indexOf('var VW=')<0
-      && html.indexOf('var sc=w/VW')<0;
+      && html.indexOf('var sc=w/VW')<0
+      && html.indexOf('MPR_ZOOM_STEPS')<0;
   });
-  T('R104-2 CSS 保留 overflow:hidden 裁溢出 + iframe 铺满 + transform-origin（放大用）',()=>{
-    return html.indexOf('.mpr-frame{overflow:hidden}')>=0
-      && html.indexOf('.mpr-frame iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#fff;transform-origin:top left}')>=0;
+  T('R107-2 CSS：iframe 原生铺满 + 内框手柄 .mpr-grip 已恢复',()=>{
+    return html.indexOf('.mpr-frame{overflow:hidden;flex:1;min-height:0;position:relative;background:#fff}')>=0
+      && html.indexOf('.mpr-frame iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#fff}')>=0
+      && html.indexOf('.mpr-grip{position:absolute;right:4px;bottom:3px;')>=0
+      && html.indexOf('onpointerdown="mprGripDown(event)"')>=0;
   });
-  T('R104-3(功能) 1.0 档时 mpRadioFit 让 iframe 还原原生铺满无缩放',()=>{
+  T('R107-3(功能) 任意残留 transform 都被 mpRadioFit 复位成原生铺满',()=>{
     if(!w.document.getElementById('mpr-wrap')){ var b=w.document.createElement('div'); b.id='mp-box'; b.innerHTML=w.mpRadioInlineHtml(); w.document.body.appendChild(b); }
     var f=w.document.getElementById('mpr-frame');
     if(!f) return false;
-    w.localStorage.setItem('lw_mpr_zoom','1');
-    f.style.transform='scale(0.45)'; f.style.width='800px'; f.style.height='405px';
+    f.style.transform='scale(1.6)'; f.style.width='281px'; f.style.height='185px';
     w.mpRadioFit();
-    var ok=(f.style.transform==='none' || f.style.transform==='')
+    return (f.style.transform==='none' || f.style.transform==='')
       && f.style.width==='100%' && f.style.height==='100%';
-    w.localStorage.setItem('lw_mpr_zoom','1.3');
-    return ok;
   });
-  /* ===== R106：字号放大档位（用户选B：保持内嵌、放大字看清节目表） ===== */
-  T('R106-1 放大档位存在：三档 1/1.3/1.6，默认 1.3，存 lw_mpr_zoom',()=>{
-    return html.indexOf('var MPR_ZOOM_STEPS=[1,1.3,1.6]')>=0
-      && html.indexOf("var n=1.3;")>=0
-      && html.indexOf("localStorage.getItem('lw_mpr_zoom')")>=0
-      && html.indexOf('function mpRadioZoomCycle()')>=0;
+  /* ===== R107：内外框联动（用户方案：拉外框时内框手柄与网页露出高度一起动） ===== */
+  T('R107-4 联动核心：mprSetPair 分别写外框卡高与舞台高（按位移量，不混用绝对值）',()=>{
+    return html.indexOf('function mprSetPair(cardH, stageH){')>=0
+      && html.indexOf("card.style.height=cardH+'px'")>=0
+      && html.indexOf("box.style.setProperty('--mpr-h',stageH+'px')")>=0
+      && html.indexOf("mprHSet(stageH); mtHSet('music',cardH);")>=0;
   });
-  T('R106-2 放大算法：窄视口渲染(框宽÷z) + scale(z) 铺满，不用固定 VW',()=>{
-    return html.indexOf("f.style.width=Math.round(boxW/z)+'px';")>=0
-      && html.indexOf("f.style.height=Math.round(boxH/z)+'px';")>=0
-      && html.indexOf("f.style.transform='scale('+z+')';")>=0
-      && html.indexOf('f.style.transformOrigin=\'top left\'')>=0;
+  T('R107-5 外框 mtGripDown 云听态按位移量联动舞台高（拖动中与结束）',()=>{
+    return html.indexOf("isRadio && typeof mprSetPair==='function') mprSetPair(h, startStageH+d)")>=0
+      && html.indexOf("isRadio && typeof mprSetPair==='function') mprSetPair(hh, startStageH+(hh-startH))")>=0;
   });
-  T('R106-3 顶部「字 x×」按钮存在且循环切换档位',()=>{
-    return html.indexOf('id="mpr-zoom-btn"')>=0
-      && html.indexOf('onclick="mpRadioZoomCycle()"')>=0
-      && html.indexOf('function mprZoomSync()')>=0
-      && html.indexOf('mprZoomSync();    /* R106')>=0;
+  T('R107-6 内框 mprGripDown 按位移量调用同一 mprSetPair（两手柄同源）',()=>{
+    return html.indexOf('function mprGripDown(e){')>=0
+      && html.indexOf('moved=true; var d=ev.clientY-startY; mprSetPair(startCardH+d, startStageH+d);')>=0
+      && html.indexOf("if(moved){ var d=(ev&&typeof ev.clientY==='number'?ev.clientY:e.clientY)-startY; mprSetPair(startCardH+d, startStageH+d); }")>=0;
   });
-  T('R106-4(功能) 1.3档时 iframe 渲染宽=框宽÷1.3，transform=scale(1.3)',()=>{
-    if(!w.document.getElementById('mpr-wrap')) return false;
-    var f=w.document.getElementById('mpr-frame');
-    if(!f) return false;
-    w.localStorage.setItem('lw_mpr_zoom','1.3');
-    var host=w.document.querySelector('#mpr-wrap .mpr-frame');
-    var bw=Math.round(host.getBoundingClientRect().width)||365;
-    w.mpRadioFit();
-    var expect=Math.round(bw/1.3)+'px';
-    var ok=(f.style.width===expect) && /scale\(1\.3\)/.test(f.style.transform);
-    return ok;
+  T('R107-7(功能) mprSetPair 分别写入卡高与舞台高（保留结构偏移）',()=>{
+    var card=w.document.querySelector('.media-top .mt-col[data-mt="music"]');
+    if(!card){ var wrap=w.document.createElement('div'); wrap.className='media-top'; var c=w.document.createElement('div'); c.className='mt-col'; c.setAttribute('data-mt','music'); wrap.appendChild(c); w.document.body.appendChild(wrap); card=c; }
+    if(!w.document.getElementById('mp-box')){ var b=w.document.createElement('div'); b.id='mp-box'; b.innerHTML=w.mpRadioInlineHtml(); w.document.body.appendChild(b); }
+    w.mprSetPair(520, 490);
+    var box=w.document.getElementById('mp-box');
+    var ch=parseInt(card.style.height,10)||0;
+    var bh=parseInt(box.style.getPropertyValue('--mpr-h'),10)||0;
+    return ch===520 && bh===490;
   });
   console.log('\n结果: '+pass+' 通过 / '+fail+' 失败');
 

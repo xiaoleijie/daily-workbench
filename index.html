@@ -579,13 +579,13 @@ body.mt-h-dragging .mt-grip{color:var(--accent-deep)}
 .media-top .mt-col.mt-h-set>.mp.show-radio{height:auto;min-height:var(--mpr-h,240px)}
 /* R99②：云听态顶部来源栏浮在舞台之上，仍可点圆钮切换其它来源（不必先"收起"） */
 .mp.show-radio .mp-row1{position:relative;z-index:44}
-/* R104：iframe 原生 100% 铺满内框（overflow:hidden 裁掉溢出），网页按框宽响应式布局、拉框浏览器原生跟随；不再用 scale 缩放 */
-.mpr-frame{overflow:hidden}
-.mpr-frame iframe{transform-origin:top left}
-/* R103：删掉 mpr-bar（用户划线那行，占 33px）+ 云听舞台内手柄（与外框手柄打架）+ 广告遮挡板（盖不住，撤掉）
-   网页直接贴来源栏下方，高度由外框 mt-grip 一手掌控；.mpr-frame 恢复 flex:1 自然跟随外框 */
-.mpr-frame{flex:1;min-height:0;position:relative;background:#fff}
-.mpr-frame iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#fff;transform-origin:top left}
+/* R107：撤销 R106 的 scale（位图拉大必糊），回归原生 100% 铺满；恢复 R102 内框手柄并与外框联动 */
+.mpr-frame{overflow:hidden;flex:1;min-height:0;position:relative;background:#fff}
+.mpr-frame iframe{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#fff}
+/* R107：内框右下手柄——调 iframe 露出高度；与外框 mt-grip 写同一高度变量，拉一个两个一起动 */
+.mpr-grip{position:absolute;right:4px;bottom:3px;width:18px;height:16px;display:flex;align-items:flex-end;justify-content:flex-end;color:#b6ae9c;cursor:ns-resize;border-radius:5px;z-index:45;touch-action:none}
+.mpr-grip:hover{color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.mpr-grip svg{width:12px;height:12px;display:block;pointer-events:none}
 .mp-radio-act{display:none}
 .mp.show-radio .mp-radio-act{display:inline-flex}
 @media(max-width:760px){ .mp.show-radio,.media-top .mt-col>.mp.show-radio{min-height:var(--mpr-h,240px)} }
@@ -6180,19 +6180,22 @@ function mtGripDown(e,which){
   if(!card) return;
   card.classList.add('mt-h-set');
   var startY=e.clientY, startH=card.getBoundingClientRect().height, moved=false;
+  /* R107：云听态按位移量联动舞台高（卡高与舞台高有结构偏移，不能把卡高直接当舞台高写） */
+  var isRadio=(typeof MP_RADIO_ON!=='undefined' && MP_RADIO_ON && which==='music');
+  var startStageH=isRadio?mprCurStageH():0;
   document.body.classList.add('mt-h-dragging');
   function mv(ev){
-    var h=Math.max(MT_H_MIN,Math.min(MT_H_MAX,startH+(ev.clientY-startY)));
+    var d=ev.clientY-startY;
+    var h=Math.max(MT_H_MIN,Math.min(MT_H_MAX,startH+d));
     card.style.height=h+'px'; moved=true;
-    /* R103：外框拉高时，云听网页同步重算（之前只认云听自己的手柄，外框拉了网页不动） */
-    if(typeof MP_RADIO_ON!=='undefined' && MP_RADIO_ON && typeof mpRadioFit==='function') mpRadioFit();
+    if(isRadio && typeof mprSetPair==='function') mprSetPair(h, startStageH+d);
   }
   function up(){
     document.removeEventListener('pointermove',mv);
     document.removeEventListener('pointerup',up);
     document.removeEventListener('pointercancel',up);
     document.body.classList.remove('mt-h-dragging');
-    if(moved){ mtHSet(which, card.getBoundingClientRect().height); if(typeof MP_RADIO_ON!=='undefined' && MP_RADIO_ON && typeof mpRadioFit==='function') mpRadioFit(); }
+    if(moved){ var hh=card.getBoundingClientRect().height; mtHSet(which,hh); if(isRadio && typeof mprSetPair==='function') mprSetPair(hh, startStageH+(hh-startH)); }
   }
   document.addEventListener('pointermove',mv);
   document.addEventListener('pointerup',up);
@@ -9295,8 +9298,7 @@ function mpInner(pl) {
 
   /* R103：云听态专属操作——原划线行删掉后，把「新窗口打开 / ✕ 收起」挪到顶部歌单栏右侧。
      常驻 DOM + CSS 按 .show-radio 显隐，避免切来源时整页重绘重建 iframe 打断电台。 */
-  var radioActs = '<button class="btn sm mp-radio-act" id="mpr-zoom-btn" type="button" onclick="mpRadioZoomCycle()" title="放大电台网页字号，让节目表看得清（循环切换）">字 1.0×</button>'
-    + '<a class="btn sm mp-radio-out mp-radio-act" id="mp-radio-out" href="https://www.radio.cn/pc-portal/erji/radioStation.html" target="_blank" rel="noopener" title="在浏览器新窗口打开电台直播页">↗ 新窗口</a>'
+  var radioActs = '<a class="btn sm mp-radio-out mp-radio-act" id="mp-radio-out" href="https://www.radio.cn/pc-portal/erji/radioStation.html" target="_blank" rel="noopener" title="在浏览器新窗口打开电台直播页">↗ 新窗口</a>'
     + '<button class="btn sm mp-radio-act" type="button" onclick="mpRadioInlineClose()" title="收起电台，回到歌单">✕ 收起</button>';
 
   return ''
@@ -9602,62 +9604,60 @@ function mpOpenSrc(k, e) {
 /* ---- R92：云听直接在歌单卡内嵌（不再是独立小窗）——舞台就长在 #mp-box 里，切歌单/重渲染不拆 iframe ---- */
 /* R99②：高度可调 + iframe 缩放 fit + 顶部来源栏可用 */
 var MP_RADIO_ON=false;
-var MPR_H_MIN=200, MPR_H_MAX=760;
+var MPR_H_MIN=120, MPR_H_MAX=1400;
 function mprHGet(){ var n=0; try{ n=parseInt(localStorage.getItem('lw_mpr_h')||'0',10); }catch(e){} return (n>=MPR_H_MIN&&n<=MPR_H_MAX)?n:0; }
 function mprHSet(h){ if(!isFinite(h)) return; try{ localStorage.setItem('lw_mpr_h',String(Math.max(MPR_H_MIN,Math.min(MPR_H_MAX,Math.round(h))))); }catch(e){} }
 function mprHApply(){
   var h=mprHGet()||240;
+  /* R107：首次打开（没存过云听高度）时，用当前外框卡高当舞台高——否则卡高270/舞台240 差30px，
+     第一次拉外框会让内框手柄与网页多跳一截，破坏「内外框同步」的手感。 */
+  if(!mprHGet()){
+    var card=document.querySelector('.media-top .mt-col[data-mt="music"]');
+    if(card){ h=Math.round(card.getBoundingClientRect().height)||240; mprHSet(h); }
+  }
   var box=document.getElementById('mp-box');
   if(box){ box.style.setProperty('--mpr-h',h+'px'); box.style.setProperty('--mpr-top','52px'); }
   setTimeout(mpRadioFit,60);
 }
-/* R104：彻底放弃「固定 800px 虚拟视口 + scale 缩放」方案——那个方案把网页按桌面宽度渲染再整体缩小贴进框，
-   导致：radio.cn 自带浮层/横向滚动条看起来「伸在框外」、拉高外框时网页内容字号布局纹丝不动只多一块留白、
-   用户感觉网页「没做进内框」。改为 iframe 原生 100% 铺满：网页按框的实际宽度响应式布局，拉外框浏览器原生跟随，
-   字更大更清晰，overflow:hidden 保证内容不溢出框外。函数保留供 onload / 展开 / 外框拖动时复位。 */
-/* R106：字号放大档位（用户选B：保持内嵌、把字放大看清节目表）
-   真相：radio.cn 是跨域宽屏页，内部固定按365px排版、12px字号，改不了它CSS。
-   办法：让 iframe 在「框宽÷z」的窄视口渲染，再 transform:scale(z) 放大铺满框——
-   内部产生横向滚动条，右侧内容可左右滚动看到，不是被永久裁掉。 */
-var MPR_ZOOM_STEPS=[1,1.3,1.6];
-function mprZoomGet(){
-  var n=1.3;
-  try{ var s=localStorage.getItem('lw_mpr_zoom'); if(s!==null&&s!=='') n=parseFloat(s); }catch(e){}
-  var z=MPR_ZOOM_STEPS.indexOf(n)>=0 ? n : 1.3;
-  try{ if(localStorage.getItem('lw_mpr_zoom')===null) localStorage.setItem('lw_mpr_zoom',String(z)); }catch(e){}
-  return z;
+/* R107：撤销 R106 的 scale 放大——位图拉大必然模糊（用户实测「字体越发模糊」）。
+   回归 R102 的「内框手柄调露出高度」正解，并让内外框手柄写同一个高度变量，真正联动。
+   真相：radio.cn 是跨域宽屏页，内部固定 365px 排版、12px 字号，改不了它 CSS；
+   能做的是调 iframe 视口高度决定「露出多少画」，不缩放、字保持原生清晰。 */
+/* R107：内外框手柄共用的高度写入——外框卡高与云听舞台高是两个绝对值（差约30px结构偏移），
+   所以联动必须按「位移量」而不是把卡高当舞台高写，否则第一次拉会多跳一截。 */
+function mprCurStageH(){
+  var box=document.getElementById('mp-box');
+  var n=box?(parseInt(box.style.getPropertyValue('--mpr-h'),10)||0):0;
+  if(!n) n=mprHGet()||240;
+  return n;
 }
-function mprZoomSet(z){ try{ localStorage.setItem('lw_mpr_zoom',String(z)); }catch(e){} }
-function mprZoomLabel(){ return '字 '+mprZoomGet().toFixed(1)+'×'; }
-function mprZoomSync(){
-  var b=document.getElementById('mpr-zoom-btn');
-  if(b){ b.textContent=mprZoomLabel(); b.title='电台网页字号 '+mprZoomLabel()+'，点一下切换；放大后可在框内左右滚动看全'; }
+function mprSetPair(cardH, stageH){
+  cardH=Math.max(MT_H_MIN,Math.min(MT_H_MAX,Math.round(cardH)));
+  stageH=Math.max(MPR_H_MIN,Math.min(MPR_H_MAX,Math.round(stageH)));
+  var card=document.querySelector('.media-top .mt-col[data-mt="music"]');
+  if(card){ card.classList.add('mt-h-set'); card.style.height=cardH+'px'; }
+  var box=document.getElementById('mp-box');
+  if(box){ box.style.setProperty('--mpr-h',stageH+'px'); box.style.setProperty('--mpr-top','52px'); }
+  mprHSet(stageH); mtHSet('music',cardH);
 }
-function mpRadioZoomCycle(){
-  var s=MPR_ZOOM_STEPS, z=mprZoomGet(), i=s.indexOf(z);
-  if(i<0) i=0;
-  mprZoomSet(s[(i+1)%s.length]);
-  mprZoomSync();
-  mpRadioFit();
+/* R107：内框右下手柄——按位移量同时改外框卡高与舞台高，故拉内框时外框一起变、网页露出高度一起变 */
+function mprGripDown(e){
+  if(e){ if(e.preventDefault) e.preventDefault(); if(e.stopPropagation) e.stopPropagation(); }
+  var card=document.querySelector('.media-top .mt-col[data-mt="music"]');
+  var startCardH=card?Math.round(card.getBoundingClientRect().height):280;
+  var startStageH=mprCurStageH();
+  var startY=e.clientY, moved=false;
+  function mv(ev){ moved=true; var d=ev.clientY-startY; mprSetPair(startCardH+d, startStageH+d); }
+  function up(ev){ document.removeEventListener('pointermove',mv); document.removeEventListener('pointerup',up); document.removeEventListener('pointercancel',up); if(moved){ var d=(ev&&typeof ev.clientY==='number'?ev.clientY:e.clientY)-startY; mprSetPair(startCardH+d, startStageH+d); } }
+  document.addEventListener('pointermove',mv); document.addEventListener('pointerup',up); document.addEventListener('pointercancel',up);
 }
 function mpRadioFit(){
   var host=document.querySelector('#mpr-wrap .mpr-frame'); if(!host) return;
   var f=host.querySelector('iframe'); if(!f) return;
-  host.style.flex=''; host.style.height='';   /* 撤销 R102 遗留焊死，交还 flex 布局 */
-  var z=mprZoomGet();
-  if(z<=1){
-    f.style.width='100%'; f.style.height='100%';
-    f.style.transform='none'; f.style.left='0px'; f.style.top='0px';
-    return;
-  }
-  /* 窄视口渲染 + scale 放大：视觉宽高恰好铺满框，内部字号放大 z 倍 */
-  var boxW=Math.round(host.getBoundingClientRect().width)||365;
-  var boxH=Math.round(host.getBoundingClientRect().height)||240;
-  f.style.width=Math.round(boxW/z)+'px';
-  f.style.height=Math.round(boxH/z)+'px';
-  f.style.left='0px'; f.style.top='0px';
-  f.style.transformOrigin='top left';
-  f.style.transform='scale('+z+')';
+  /* R107：原生铺满，无 transform 缩放——字保持浏览器原生清晰度；露出多少由 mprSetH 控制的外框高度决定 */
+  host.style.flex=''; host.style.height='';
+  f.style.width='100%'; f.style.height='100%';
+  f.style.transform='none'; f.style.left='0px'; f.style.top='0px';
 }
 function mpRadioInlineOpen(url, extUrl){
   MP_RADIO_ON=true;
@@ -9672,8 +9672,7 @@ function mpRadioInlineOpen(url, extUrl){
   mpPlLabelSync();
   mpSrcCurSync();   /* R101：圆钮与来源栏同步显示云听图标 */
   mpPlLabelSync();  /* R102①：歌单栏文案也跟随 */
-  mprZoomSync();    /* R106：字号按钮显示当前放大档位 */
-  mpRadioFit();     /* R103：展开后按当前外框高度 fit（含 R106 放大） */
+  mpRadioFit();     /* R107：展开后原生铺满（无 scale，字清晰） */
 }
 function mpRadioInlineClose(){
   MP_RADIO_ON=false;
@@ -9717,6 +9716,8 @@ function mpRadioInlineHtml(){
   return '<div class="mpr-wrap" id="mpr-wrap">'
     + '<a class="mpr-out" id="mpr-out" href="https://www.radio.cn/pc-portal/erji/radioStation.html" target="_blank" rel="noopener" title="在浏览器新窗口打开电台直播页"></a>'
     + '<div class="mpr-frame"><iframe id="mpr-frame" src="about:blank" title="云听电台" referrerpolicy="no-referrer" allow="autoplay; fullscreen" onload="if(typeof mpRadioFit===\'function\')mpRadioFit()"></iframe></div>'
+    + '<div class="mpr-grip" title="按住往下拖，拉高电台网页露出范围（与外框手柄联动）" onpointerdown="mprGripDown(event)">'
+    + '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M11 1.6 L1.7 10.9 M11 6.5 L6.5 11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>'
   + '</div>';
 }
 function mpSwitchSrc(k) {

@@ -4326,6 +4326,25 @@ console.log('--- 回归 ---');
     var bh=parseInt(box.style.getPropertyValue('--mpr-h'),10)||0;
     return ch===520 && bh===490;
   });
+
+  /* ===== R108：APP 图标重画 + iPhone 桌面安装标签 ===== */
+  T('R108-1 三个图标文件已重画且非空（旧版为几乎全透明空白图）',()=>{
+    var a=fs.statSync(__dirname+'/icon-192.png').size;
+    var b=fs.statSync(__dirname+'/icon-512.png').size;
+    var c=fs.statSync(__dirname+'/apple-touch-icon.png').size;
+    return a>3000 && b>8000 && c>3000;
+  });
+  T('R108-2 iPhone 桌面安装标签齐全（独立图标 + 全屏 + 名称）',()=>{
+    return html.indexOf('rel="apple-touch-icon"')>=0
+      && html.indexOf('href="./apple-touch-icon.png"')>=0
+      && html.indexOf('name="apple-mobile-web-app-capable" content="yes"')>=0
+      && html.indexOf('name="apple-mobile-web-app-title" content="日常集"')>=0;
+  });
+  T('R108-3 manifest 声明 standalone 全屏并含两种尺寸图标',()=>{
+    var m=fs.readFileSync(__dirname+'/manifest.webmanifest','utf8');
+    return m.indexOf('"display": "standalone"')>=0
+      && m.indexOf('icon-192.png')>=0 && m.indexOf('icon-512.png')>=0;
+  });
   console.log('\n结果: '+pass+' 通过 / '+fail+' 失败');
 
 

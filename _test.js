@@ -4345,6 +4345,12 @@ console.log('--- 回归 ---');
     return m.indexOf('"display": "standalone"')>=0
       && m.indexOf('icon-192.png')>=0 && m.indexOf('icon-512.png')>=0;
   });
+  T('R109-1 图标按用户截图还原为深棕底米白爪印（非 R108 红底清单）',()=>{
+    var src=fs.readFileSync(__dirname+'/_make_icon_r109.py','utf8');
+    return src.indexOf('(47, 36, 26')>=0
+      && src.indexOf('(251, 249, 248')>=0
+      && src.indexOf('TOES')>=0 && src.indexOf('PAD')>=0;
+  });
   console.log('\n结果: '+pass+' 通过 / '+fail+' 失败');
 
 

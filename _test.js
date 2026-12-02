@@ -4351,6 +4351,26 @@ console.log('--- 回归 ---');
       && src.indexOf('(251, 249, 248')>=0
       && src.indexOf('TOES')>=0 && src.indexOf('PAD')>=0;
   });
+  /* ===== R110：12 月真实解读（用户从 actionforhappiness.org 下载 PDF 提供） ===== */
+  T('R110-1 内置 2026-12 键存在且恰为 31 条',()=>{
+    var b=w.ACTION_MONTHLY_BUILTIN||{}, dec=b['2026-12'];
+    return (dec && dec.length===31) ? 'ok' : false;
+  });
+  T('R110-2 12 月首末条与 PDF 原文一致（每天一句不缺）',()=>{
+    var dec=(w.ACTION_MONTHLY_BUILTIN||{})['2026-12']||[];
+    return dec[0].indexOf('传播善意')>=0 && dec[0].indexOf('12月行动日历')>=0
+      && dec[30].indexOf('2027年开展')>=0 && dec[30].indexOf('新的善意行动')>=0
+      && dec.every(function(x){ return typeof x==='string' && x.length>0; });
+  });
+  T('R110-3(功能) currentHappyTexts 在无覆盖时返回 12 月内置文案',()=>{
+    var k=w.happyMonthKey();
+    var had=w.localStorage.getItem(k);
+    try{ w.localStorage.removeItem(k); }catch(e){}
+    var a=w.currentHappyTexts()||[];
+    var ok=(a.length===31 && a[0].indexOf('传播善意')>=0);
+    if(had!==null){ try{ w.localStorage.setItem(k,had); }catch(e){} }
+    return ok;
+  });
   console.log('\n结果: '+pass+' 通过 / '+fail+' 失败');
 
 

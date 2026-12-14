@@ -4372,6 +4372,44 @@ console.log('--- 回归 ---');
     if(had!==null){ try{ w.localStorage.setItem(k,had); }catch(e){} }
     return ok;
   });
+  /* ===== R112：金句字号调节按钮 ===== */
+  T('R112-1 按钮结构齐备：A-/A+ 两个按钮 + 档位显示 + mqFsBtnsHTML 挂进金句栏',()=>
+    typeof w.mqFsBtnsHTML==='function' &&
+    html.indexOf('id="m-qfs-m"')>=0 && html.indexOf('id="m-qfs-v"')>=0 && html.indexOf('id="m-qfs-p"')>=0 &&
+    html.indexOf('mqFsStep(-1)')>=0 && html.indexOf('mqFsStep(1)')>=0 &&
+    html.indexOf('mqFsBtnsHTML()')>=0);
+  T('R112-2 CSS 覆盖规则齐备：四档 calc 用 --mqfs-d 偏移，基准 15/12.5/12/11px 原行仍在',()=>
+    html.indexOf('font-size:calc(15px + var(--mqfs-d,0px))')>=0 &&
+    html.indexOf('font-size:calc(12.5px + var(--mqfs-d,0px))')>=0 &&
+    html.indexOf('font-size:calc(12px + var(--mqfs-d,0px))')>=0 &&
+    html.indexOf('font-size:calc(11px + var(--mqfs-d,0px))')>=0 &&
+    html.indexOf('.m-quote{font-size:15px;line-height:1.6;color:#3a342c')>=0);
+  T('R112-3 档位默认0、存本机 lw_quote_fs_d、越界钳制在 -3..5',()=>{
+    var k='lw_quote_fs_d', had=w.localStorage.getItem(k);
+    try{ w.localStorage.removeItem(k); w.localStorage.setItem(k,'999'); }catch(e){}
+    var hi=w.mqFsGet();
+    try{ w.localStorage.setItem(k,'-999'); }catch(e){}
+    var lo=w.mqFsGet();
+    var ok=(hi===5 && lo===-3);
+    if(had!==null){ try{ w.localStorage.setItem(k,had); }catch(e){} }
+    else { try{ w.localStorage.removeItem(k); }catch(e){} }
+    return ok;
+  });
+  T('R112-4(功能) mqFsStep 改档位写回本机 + mqFsApply 把 --mqfs-d 挂到 #m-quote',()=>{
+    var k='lw_quote_fs_d', had=w.localStorage.getItem(k);
+    var box=w.document.createElement('div'); box.id='m-quote'; w.document.body.appendChild(box);
+    var lab=w.document.createElement('span'); lab.id='m-qfs-v'; w.document.body.appendChild(lab);
+    try{ w.localStorage.removeItem(k); w.mqFsStep(1); w.mqFsApply(); }catch(e){}
+    var d1=(w.localStorage.getItem(k)==='1');
+    var v1=box.style.getPropertyValue('--mqfs-d')==='1px' && lab.textContent==='16';
+    try{ w.mqFsStep(-1); w.mqFsApply(); }catch(e){}
+    var d2=(w.localStorage.getItem(k)==='0');
+    var v2=box.style.getPropertyValue('--mqfs-d')==='0px' && lab.textContent==='15';
+    box.parentNode.removeChild(box); lab.parentNode.removeChild(lab);
+    if(had!==null){ try{ w.localStorage.setItem(k,had); }catch(e){} }
+    else { try{ w.localStorage.removeItem(k); }catch(e){} }
+    return d1 && v1 && d2 && v2;
+  });
   console.log('\n结果: '+pass+' 通过 / '+fail+' 失败');
 
 

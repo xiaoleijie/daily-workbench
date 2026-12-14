@@ -1975,6 +1975,19 @@ button.mpw-nc-ico{padding:0;font-family:inherit;color:#bcb5a3}
   .m-qfoot{display:flex;align-items:center;gap:9px;margin-top:9px;justify-content:flex-end}
   .m-qfoot .m-qic{flex:0 0 auto;font-size:13px;opacity:.78;line-height:1;width:22px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;transition:transform .15s,opacity .15s,background .15s}
   .m-qfoot .m-qic:hover{opacity:1;background:var(--accent-soft);transform:scale(1.12)}
+  /* R112：金句字号调节按钮（紧贴 💡 左侧）——A- 缩小 / A+ 放大，档位存本机 */
+  .m-qfs-btns{flex:0 0 auto;display:flex;align-items:center;gap:2px}
+  .m-qfs-b{font:inherit;font-size:11px;line-height:1;width:20px;height:20px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--muted);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+  .m-qfs-b:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+  .m-qfs-b:active{transform:scale(.92)}
+  .m-qfs-b:disabled{opacity:.35;cursor:default;border-color:var(--line);color:var(--muted);background:var(--paper)}
+  .m-qfs-v{font-size:10.5px;color:var(--muted);min-width:20px;text-align:center;user-select:none}
+  /* R112：字号档位覆盖——同优先级、源码在后胜出；基准 15/12.5/12/11px 原行不动（测试断言照旧）。
+     JS 只需在 #m-quote 上挂一个 --mqfs-d 偏移量，换句重建 .m-by 时 CSS 自动重套，无需逐元素写入。 */
+  .m-quote{font-size:calc(15px + var(--mqfs-d,0px))}
+  .m-quote.is-en{font-size:calc(12.5px + var(--mqfs-d,0px))}
+  .m-quote .m-by{font-size:calc(12px + var(--mqfs-d,0px))}
+  .m-quote.is-en .m-by{font-size:calc(11px + var(--mqfs-d,0px))}
 
 .m-wx{display:flex;gap:9px}
 .m-top{display:flex;gap:9px;align-items:stretch;margin-bottom:12px}
@@ -3254,6 +3267,7 @@ function mqPaint(anim){
     var bs=chips.querySelectorAll(".m-qcat");
     for(var i=0;i<bs.length;i++){ if(bs[i].getAttribute("data-k")===MQ.cat) bs[i].classList.add("on"); else bs[i].classList.remove("on"); }
   }
+  mqFsApply();
 }
 function mqSet(k){
   if(!mqOk(k)) return;
@@ -3263,6 +3277,31 @@ function mqSet(k){
   mqPaint(true);
 }
 function mqNext(){ mqPick(MQ.cat); mqPaint(true); }
+
+/* R112：金句字号调节——档位偏移存本机，CSS 变量挂到 #m-quote（换句重建 innerHTML 不丢元素自身 style）。
+   基准 15/12.5/12/11px 原 CSS 行不动；这里只加偏移量，A- 缩一档 / A+ 放一档，每档 1px。 */
+var MQ_FS_KEY='lw_quote_fs_d', MQ_FS_MIN=-3, MQ_FS_MAX=5;
+function mqFsGet(){ var n=0; try{ n=parseInt(localStorage.getItem(MQ_FS_KEY)||'0',10); }catch(e){} if(!isFinite(n)) n=0; return Math.max(MQ_FS_MIN,Math.min(MQ_FS_MAX,n)); }
+function mqFsBtnsHTML(){
+  return '<span class="m-qfs-btns" title="金句字号（每点一档，自动记住）">'+
+    '<button type="button" class="m-qfs-b" id="m-qfs-m" onclick="mqFsStep(-1)" title="金句字体缩小一档">A-</button>'+
+    '<span class="m-qfs-v" id="m-qfs-v">15</span>'+
+    '<button type="button" class="m-qfs-b" id="m-qfs-p" onclick="mqFsStep(1)" title="金句字体放大一档">A+</button>'+
+    '</span>';
+}
+function mqFsApply(){
+  var d=mqFsGet();
+  var box=document.getElementById('m-quote'); if(box) box.style.setProperty('--mqfs-d', d+'px');
+  var lab=document.getElementById('m-qfs-v'); if(lab) lab.textContent=String(15+d);
+  var m=document.getElementById('m-qfs-m'), p=document.getElementById('m-qfs-p');
+  if(m) m.disabled = (d<=MQ_FS_MIN);
+  if(p) p.disabled = (d>=MQ_FS_MAX);
+}
+function mqFsStep(d){
+  var n=Math.max(MQ_FS_MIN,Math.min(MQ_FS_MAX, mqFsGet()+d));
+  try{ localStorage.setItem(MQ_FS_KEY, String(n)); }catch(e){}
+  mqFsApply();
+}
 
 var MORNING_WX=[
 
@@ -3363,7 +3402,7 @@ function buildMorningLeft(tasks, works){
 
   return ''+
 
-    '<div class="m-top">'+'<div class="m-card m-greet"><div class="m-hi">'+hi+'，'+esc(MY_UID||'小蕾姐')+'</div><div class="m-date">'+wd+' · '+td+'</div><div class="m-en">'+enHi+'</div></div>'+'<div class="m-wx" id="m-wx"><div class="m-empty">天气加载中…</div></div>'+'</div>'+'<div class="m-card m-qcard" id="m-qcard"'+(qHGet()?(' style="height:'+qHGet()+'px"'):'')+'><div class="m-quote'+(MQ.cat==='en'?' is-en':'')+'" id="m-quote">'+quoteHTML+'</div><div class="m-qfoot" id="m-qfoot"><div class="m-qcats" id="m-qcats">'+mqChipHTML()+'</div><span class="m-qic" id="m-qic" onclick="mqNext()" title="换一句（同类随机）">💡</span></div>'+qGripHtml()+'</div>'+
+    '<div class="m-top">'+'<div class="m-card m-greet"><div class="m-hi">'+hi+'，'+esc(MY_UID||'小蕾姐')+'</div><div class="m-date">'+wd+' · '+td+'</div><div class="m-en">'+enHi+'</div></div>'+'<div class="m-wx" id="m-wx"><div class="m-empty">天气加载中…</div></div>'+'</div>'+'<div class="m-card m-qcard" id="m-qcard"'+(qHGet()?(' style="height:'+qHGet()+'px"'):'')+'><div class="m-quote'+(MQ.cat==='en'?' is-en':'')+'" id="m-quote">'+quoteHTML+'</div><div class="m-qfoot" id="m-qfoot"><div class="m-qcats" id="m-qcats">'+mqChipHTML()+'</div>'+mqFsBtnsHTML()+''+'<span class="m-qic" id="m-qic" onclick="mqNext()" title="换一句（同类随机）">💡</span></div>'+qGripHtml()+'</div>'+
 
     '<div class="m-card"><div class="m-ttl"><span class="m-ic">📅</span>今日日程<span class="m-sub">按开始时间</span></div><div class="m-rows">'+schedHTML+'</div></div>'+
 
@@ -3546,6 +3585,7 @@ function renderTasks(tasks, works){
     '</span></div>'+(listRows||'<div class="empty">今天还没有安排</div>')+'</div>';
   var left = buildMorningLeft(tasks, works);
   setBody('tasks', '<div class="morning-split"><div class="m-left">'+left+'</div><div class="m-right">'+board+add+'</div></div>');
+  mqFsApply();  /* R112：初次渲染后按本机档位挂字号变量 */
   loadMorningWeather();
   bindDraft('task', getBody('tasks'), ['t-title','t-due','t-time','t-cat','t-quad']);
   if(taskEditId){ var ed=window.__taskEdit; if(ed){ document.getElementById('t-title').value=ed['标题']||''; document.getElementById('t-due').value=dateSub(ed['截止日期'])||td; document.getElementById('t-quad').value=(ed['象限']||'Q1'); var tt=document.getElementById('t-time'); if(tt) tt.value=ed['时间']||''; var tc=document.getElementById('t-cat'); if(tc){ var cv=ed['分类']||''; if(cv && !Array.prototype.some.call(tc.options,function(o){return o.value===cv;})){ var op=document.createElement('option'); op.value=cv; op.textContent=cv; tc.appendChild(op); } tc.value=cv; } } }

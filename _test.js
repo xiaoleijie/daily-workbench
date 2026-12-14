@@ -3053,7 +3053,8 @@ setTimeout(()=>{
 
 
 
-  T('R17-金句: 字号17px（R92 小两号）系统无衬线 + 署名14px + 已去除楷体',()=> html.indexOf('.m-quote{font-size:17px;line-height:1.6;color:#3a342c')>=0 && html.indexOf('font-family:-apple-system,BlinkMacSystemFont,"PingFang SC"')>=0 && html.indexOf('.m-quote .m-by{display:block;font-size:14px;color:#7a6f63;margin-top:5px')>=0 && html.indexOf('font-family:"楷体"')<0);
+  T('R17-金句: 字号15px（R111 再小一档）系统无衬线 + 署名12px + 已去除楷体',()=> html.indexOf('.m-quote{font-size:15px;line-height:1.6;color:#3a342c')>=0 && html.indexOf('font-family:-apple-system,BlinkMacSystemFont,"PingFang SC"')>=0 && html.indexOf('.m-quote .m-by{display:block;font-size:12px;color:#7a6f63;margin-top:5px')>=0 && html.indexOf('font-family:"楷体"')<0);
+  T('R111-金句字号再小一档: 中文正文15px/署名12px + 英文正文12.5px/署名11px',()=> html.indexOf('.m-quote{font-size:15px;')>=0 && html.indexOf('.m-quote .m-by{display:block;font-size:12px;')>=0 && html.indexOf('.m-quote.is-en{font-size:12.5px;')>=0 && html.indexOf('.m-quote.is-en .m-by{font-size:11px}')>=0 && html.indexOf('font-size:17px;line-height:1.6;color:#3a342c')<0);
 
 
 
